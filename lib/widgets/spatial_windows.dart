@@ -1,16 +1,16 @@
 import 'dart:io' show Platform;
+import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../models/spatial_state.dart';
 
-/// Shared glassmorphic floating window shell inspired by Meta Quest Horizon OS.
+/// Refined visionOS / Horizon OS style frosted glass floating window.
 class SpatialWindowFrame extends StatelessWidget {
   const SpatialWindowFrame({
     super.key,
     required this.title,
     required this.icon,
-    required this.accentColor,
     required this.isActive,
     required this.opacity,
     required this.onFocus,
@@ -19,7 +19,6 @@ class SpatialWindowFrame extends StatelessWidget {
 
   final String title;
   final IconData icon;
-  final Color accentColor;
   final bool isActive;
   final double opacity;
   final VoidCallback onFocus;
@@ -27,85 +26,113 @@ class SpatialWindowFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final surfaceAlpha = (opacity * 0.72).clamp(0.32, 0.78);
     return GestureDetector(
       onTap: onFocus,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        decoration: BoxDecoration(
-          color: const Color(0xFF0C1220).withValues(alpha: opacity),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: isActive
-                ? accentColor.withValues(alpha: 0.9)
-                : Colors.white.withValues(alpha: 0.18),
-            width: isActive ? 1.6 : 1.0,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: isActive
-                  ? accentColor.withValues(alpha: 0.28)
-                  : Colors.black.withValues(alpha: 0.45),
-              blurRadius: isActive ? 16 : 8,
-              spreadRadius: isActive ? 1 : 0,
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(13),
-          child: Column(
-            children: [
-              // Window title bar
-              Container(
-                height: 24,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: isActive ? 0.12 : 0.06),
-                  border: Border(
-                    bottom: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.12),
+      child: Column(
+        children: [
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        const Color(0xFF1F242D)
+                            .withValues(alpha: surfaceAlpha + 0.08),
+                        const Color(0xFF12151B).withValues(alpha: surfaceAlpha),
+                      ],
                     ),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: Colors.white.withValues(
+                        alpha: isActive ? 0.34 : 0.14,
+                      ),
+                      width: isActive ? 1.1 : 0.75,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.36),
+                        blurRadius: 20,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
                   ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(icon, size: 12, color: accentColor),
-                    const SizedBox(width: 5),
-                    Expanded(
-                      child: Text(
-                        title,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.3,
+                  child: Column(
+                    children: [
+                      // Minimalist frosted header
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
+                        child: Row(
+                          children: [
+                            Icon(
+                              icon,
+                              size: 11,
+                              color: Colors.white.withValues(
+                                alpha: isActive ? 0.95 : 0.55,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                title,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Colors.white.withValues(
+                                    alpha: isActive ? 0.96 : 0.68,
+                                  ),
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w500,
+                                  letterSpacing: 0.2,
+                                ),
+                              ),
+                            ),
+                            if (isActive)
+                              Container(
+                                width: 5,
+                                height: 5,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: Colors.white.withValues(alpha: 0.85),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
-                    ),
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: isActive
-                            ? accentColor
-                            : Colors.white.withValues(alpha: 0.25),
+                      Container(
+                        height: 0.5,
+                        color: Colors.white.withValues(alpha: 0.1),
                       ),
-                    ),
-                  ],
+                      Expanded(child: child),
+                    ],
+                  ),
                 ),
               ),
-              // Window body
-              Expanded(child: child),
-            ],
+            ),
           ),
-        ),
+          // Signature spatial window handle bar below the frame
+          const SizedBox(height: 5),
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: isActive ? 34 : 22,
+            height: 2.5,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: isActive ? 0.65 : 0.22),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// Window 1 (Left): Interactive Mixed Reality Mini-Games.
+/// Window 1 (Left): Minimalist Spatial Games Window.
 class GamesSpatialWindow extends StatelessWidget {
   const GamesSpatialWindow({super.key, required this.state});
 
@@ -114,42 +141,27 @@ class GamesSpatialWindow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SpatialWindowFrame(
-      title: 'Jogos MR',
-      icon: Icons.sports_esports_rounded,
-      accentColor: const Color(0xFF00E676),
+      title: 'Jogos',
+      icon: Icons.games_outlined,
       isActive: state.activeWindowIndex == 0,
       opacity: state.windowOpacity,
       onFocus: () => state.focusWindow(0),
       child: Padding(
-        padding: const EdgeInsets.all(6),
+        padding: const EdgeInsets.all(8),
         child: Column(
           children: [
-            // Game mode switcher
-            Row(
-              children: [
-                Expanded(
-                  child: _MiniChip(
-                    label: 'Alvos',
-                    selected: state.gameMode == SpatialGameMode.targetShooter,
-                    color: const Color(0xFF00E676),
-                    onTap: () => state.setGameMode(SpatialGameMode.targetShooter),
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: _MiniChip(
-                    label: 'Velha',
-                    selected: state.gameMode == SpatialGameMode.ticTacToe,
-                    color: const Color(0xFF00E5FF),
-                    onTap: () => state.setGameMode(SpatialGameMode.ticTacToe),
-                  ),
-                ),
-              ],
+            _SegmentedControl(
+              leftLabel: 'Alvos',
+              rightLabel: 'Velha',
+              isLeftSelected: state.gameMode == SpatialGameMode.targetShooter,
+              onSelectLeft: () =>
+                  state.setGameMode(SpatialGameMode.targetShooter),
+              onSelectRight: () => state.setGameMode(SpatialGameMode.ticTacToe),
             ),
-            const SizedBox(height: 5),
+            const SizedBox(height: 8),
             Expanded(
               child: state.gameMode == SpatialGameMode.targetShooter
-                  ? _buildTargetShooter()
+                  ? _buildTargetArena()
                   : _buildTicTacToe(),
             ),
           ],
@@ -158,72 +170,77 @@ class GamesSpatialWindow extends StatelessWidget {
     );
   }
 
-  Widget _buildTargetShooter() {
+  Widget _buildTargetArena() {
     return Column(
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Pts: ${state.shooterScore}',
-              style: const TextStyle(
-                color: Color(0xFF00E676),
-                fontSize: 9,
-                fontWeight: FontWeight.bold,
+              'PONTOS  ${state.shooterScore}',
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.85),
+                fontSize: 8,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.6,
               ),
             ),
             Text(
-              'Combo x${state.shooterCombo}',
+              'x${state.shooterCombo}',
               style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.75),
-                fontSize: 8.5,
+                color: Colors.white.withValues(alpha: 0.5),
+                fontSize: 8,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 6),
         Expanded(
           child: LayoutBuilder(
             builder: (context, constraints) {
               return Container(
                 decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.35),
-                  borderRadius: BorderRadius.circular(8),
+                  color: Colors.black.withValues(alpha: 0.22),
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.1),
+                    color: Colors.white.withValues(alpha: 0.08),
+                    width: 0.7,
                   ),
                 ),
                 child: Stack(
                   children: [
                     for (final target in state.targets)
                       Positioned(
-                        left: (target.x * constraints.maxWidth) - 13,
-                        top: (target.y * constraints.maxHeight) - 13,
+                        left: (target.x * constraints.maxWidth) - 12,
+                        top: (target.y * constraints.maxHeight) - 12,
                         child: GestureDetector(
                           onTap: () => state.hitTarget(target.id),
                           child: Container(
-                            width: 26,
-                            height: 26,
+                            width: 24,
+                            height: 24,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              gradient: RadialGradient(
-                                colors: [
-                                  Colors.white,
-                                  target.color,
-                                  target.color.withValues(alpha: 0.35),
-                                ],
+                              color: Colors.white.withValues(alpha: 0.14),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.78),
+                                width: 1.2,
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: target.color.withValues(alpha: 0.7),
+                                  color: Colors.white.withValues(alpha: 0.16),
                                   blurRadius: 8,
                                 ),
                               ],
                             ),
-                            child: const Icon(
-                              Icons.gps_fixed,
-                              size: 12,
-                              color: Colors.black87,
+                            alignment: Alignment.center,
+                            child: Container(
+                              width: 6,
+                              height: 6,
+                              decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Colors.white,
+                              ),
                             ),
                           ),
                         ),
@@ -248,31 +265,31 @@ class GamesSpatialWindow extends StatelessWidget {
               child: Text(
                 state.tttStatus,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Color(0xFF00E5FF),
-                  fontSize: 8.5,
-                  fontWeight: FontWeight.w600,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.8),
+                  fontSize: 8,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ),
             GestureDetector(
               onTap: state.resetTicTacToe,
-              child: const Icon(
+              child: Icon(
                 Icons.refresh_rounded,
-                size: 13,
-                color: Colors.white70,
+                size: 12,
+                color: Colors.white.withValues(alpha: 0.65),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 6),
         Expanded(
           child: GridView.builder(
             physics: const NeverScrollableScrollPhysics(),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 3,
-              crossAxisSpacing: 3,
-              mainAxisSpacing: 3,
+              crossAxisSpacing: 4,
+              mainAxisSpacing: 4,
             ),
             itemCount: 9,
             itemBuilder: (context, index) {
@@ -281,10 +298,11 @@ class GamesSpatialWindow extends StatelessWidget {
                 onTap: () => state.playTicTacToe(index),
                 child: Container(
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(5),
+                    color: Colors.white.withValues(alpha: 0.06),
+                    borderRadius: BorderRadius.circular(7),
                     border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.14),
+                      color: Colors.white.withValues(alpha: 0.1),
+                      width: 0.7,
                     ),
                   ),
                   alignment: Alignment.center,
@@ -292,10 +310,10 @@ class GamesSpatialWindow extends StatelessWidget {
                     mark,
                     style: TextStyle(
                       color: mark == 'X'
-                          ? const Color(0xFF00E5FF)
-                          : const Color(0xFFFF4081),
+                          ? Colors.white
+                          : Colors.white.withValues(alpha: 0.6),
                       fontSize: 12,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -308,7 +326,7 @@ class GamesSpatialWindow extends StatelessWidget {
   }
 }
 
-/// Window 2 (Center): Spatial Web Browser with quick bookmarks and live WebView on mobile.
+/// Window 2 (Center): Minimalist Safari/visionOS-style Spatial Browser.
 class BrowserSpatialWindow extends StatefulWidget {
   const BrowserSpatialWindow({
     super.key,
@@ -358,82 +376,70 @@ class _BrowserSpatialWindowState extends State<BrowserSpatialWindow> {
     _loadedUrl = widget.state.currentUrl;
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(const Color(0xFF0C1220))
+      ..setBackgroundColor(const Color(0xFF141820))
       ..loadRequest(Uri.parse(widget.state.currentUrl));
   }
 
   @override
   Widget build(BuildContext context) {
     return SpatialWindowFrame(
-      title: 'Navegador Web',
-      icon: Icons.public_rounded,
-      accentColor: const Color(0xFF00E5FF),
+      title: 'Navegador',
+      icon: Icons.language_rounded,
       isActive: widget.state.activeWindowIndex == 1,
       opacity: widget.state.windowOpacity,
       onFocus: () => widget.state.focusWindow(1),
       child: Padding(
-        padding: const EdgeInsets.all(6),
+        padding: const EdgeInsets.all(8),
         child: Column(
           children: [
-            // Address bar
+            // Clean centered address pill
             Container(
-              height: 20,
-              padding: const EdgeInsets.symmetric(horizontal: 6),
+              height: 22,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.09),
-                borderRadius: BorderRadius.circular(10),
+                color: Colors.white.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(11),
                 border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.14),
+                  color: Colors.white.withValues(alpha: 0.1),
+                  width: 0.6,
                 ),
               ),
               child: Row(
                 children: [
-                  const Icon(
-                    Icons.lock_rounded,
+                  Icon(
+                    Icons.lock_outline_rounded,
                     size: 9,
-                    color: Color(0xFF00E676),
+                    color: Colors.white.withValues(alpha: 0.55),
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 5),
                   Expanded(
                     child: Text(
                       widget.state.currentUrl.replaceFirst('https://', ''),
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white70,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.85),
                         fontSize: 8.5,
+                        fontWeight: FontWeight.w400,
                       ),
                     ),
+                  ),
+                  Icon(
+                    Icons.refresh_rounded,
+                    size: 9.5,
+                    color: Colors.white.withValues(alpha: 0.5),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 5),
-            // Quick bookmarks
-            Row(
-              children: [
-                for (final site in widget.state.bookmarks) ...[
-                  Expanded(
-                    child: _MiniChip(
-                      label: site['title']!,
-                      selected: widget.state.currentSiteTitle == site['title'],
-                      color: const Color(0xFF00E5FF),
-                      onTap: () =>
-                          widget.state.openSite(site['title']!, site['url']!),
-                    ),
-                  ),
-                  if (site != widget.state.bookmarks.last)
-                    const SizedBox(width: 3),
-                ],
-              ],
-            ),
-            const SizedBox(height: 5),
-            // WebView content or preview card
+            const SizedBox(height: 8),
+            // Live WebView or refined minimalist Start Page
             Expanded(
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(11),
                 child: _controller != null
                     ? WebViewWidget(controller: _controller!)
-                    : _buildWebPreviewPlaceholder(),
+                    : _buildMinimalStartPage(),
               ),
             ),
           ],
@@ -442,63 +448,267 @@ class _BrowserSpatialWindowState extends State<BrowserSpatialWindow> {
     );
   }
 
-  Widget _buildWebPreviewPlaceholder() {
+  Widget _buildMinimalStartPage() {
+    const icons = [
+      Icons.search_rounded,
+      Icons.play_arrow_rounded,
+      Icons.menu_book_rounded,
+      Icons.code_rounded,
+    ];
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            const Color(0xFF13223D).withValues(alpha: 0.9),
-            const Color(0xFF0B1426).withValues(alpha: 0.95),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(8),
+        color: Colors.black.withValues(alpha: 0.22),
+        borderRadius: BorderRadius.circular(11),
         border: Border.all(
-          color: const Color(0xFF00E5FF).withValues(alpha: 0.25),
+          color: Colors.white.withValues(alpha: 0.07),
+          width: 0.6,
         ),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(
-            Icons.language_rounded,
-            size: 22,
-            color: Color(0xFF00E5FF),
-          ),
-          const SizedBox(height: 4),
           Text(
             widget.state.currentSiteTitle,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              letterSpacing: 0.2,
             ),
           ),
           const SizedBox(height: 2),
           Text(
-            widget.state.currentUrl,
-            overflow: TextOverflow.ellipsis,
+            'Acesso rápido',
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.65),
-              fontSize: 8,
+              color: Colors.white.withValues(alpha: 0.45),
+              fontSize: 7.5,
             ),
           ),
-          const SizedBox(height: 6),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: const Color(0xFF00E5FF).withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(12),
+          const SizedBox(height: 10),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 6,
+              mainAxisSpacing: 6,
+              childAspectRatio: 2.35,
             ),
-            child: const Text(
-              'WebView ativo no APK / IPA',
-              style: TextStyle(
-                color: Color(0xFF80F0FF),
-                fontSize: 7.5,
-                fontWeight: FontWeight.w600,
+            itemCount: widget.state.bookmarks.length,
+            itemBuilder: (context, index) {
+              final site = widget.state.bookmarks[index];
+              final selected = widget.state.currentSiteTitle == site['title'];
+              return GestureDetector(
+                onTap: () =>
+                    widget.state.openSite(site['title']!, site['url']!),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7),
+                  decoration: BoxDecoration(
+                    color: Colors.white
+                        .withValues(alpha: selected ? 0.18 : 0.06),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: Colors.white
+                          .withValues(alpha: selected ? 0.35 : 0.09),
+                      width: 0.7,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        icons[index % icons.length],
+                        size: 11,
+                        color: Colors.white
+                            .withValues(alpha: selected ? 0.95 : 0.65),
+                      ),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          site['title']!,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.white
+                                .withValues(alpha: selected ? 0.98 : 0.75),
+                            fontSize: 8,
+                            fontWeight:
+                                selected ? FontWeight.w600 : FontWeight.w400,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Window 3 (Right): Minimalist Spatial Control Center.
+class ControlHubWindow extends StatelessWidget {
+  const ControlHubWindow({super.key, required this.state});
+
+  final SpatialState state;
+
+  @override
+  Widget build(BuildContext context) {
+    return SpatialWindowFrame(
+      title: 'Ajustes',
+      icon: Icons.tune_rounded,
+      isActive: state.activeWindowIndex == 2,
+      opacity: state.windowOpacity,
+      onFocus: () => state.focusWindow(2),
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _SettingRow(
+              label: 'Modo Estéreo',
+              valueText: state.isStereoMode ? '2 Olhos' : '1 Tela',
+              active: state.isStereoMode,
+              onTap: state.toggleStereoMode,
+            ),
+            const SizedBox(height: 5),
+            _SettingRow(
+              label: 'Gestos da Mão',
+              valueText: state.handTrackingEnabled ? 'Ativo' : 'Pausado',
+              active: state.handTrackingEnabled,
+              onTap: state.toggleHandTracking,
+            ),
+            const SizedBox(height: 5),
+            _SettingRow(
+              label: 'Giroscópio',
+              valueText: state.gyroEnabled ? 'Ativo' : 'Off',
+              active: state.gyroEnabled,
+              onTap: state.toggleGyro,
+            ),
+            const SizedBox(height: 8),
+            _MinimalSlider(
+              label: 'Distância IPD',
+              valueLabel: '${state.ipdOffset.toStringAsFixed(0)} px',
+              value: state.ipdOffset,
+              min: 0,
+              max: 16,
+              onChanged: state.setIpdOffset,
+            ),
+            const SizedBox(height: 6),
+            _MinimalSlider(
+              label: 'Vidro',
+              valueLabel: '${(state.windowOpacity * 100).round()}%',
+              value: state.windowOpacity,
+              min: 0.45,
+              max: 0.95,
+              onChanged: state.setWindowOpacity,
+            ),
+            const Spacer(),
+            GestureDetector(
+              onTap: state.recenterView,
+              child: Container(
+                height: 22,
+                width: double.infinity,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    width: 0.7,
+                  ),
+                ),
+                child: Text(
+                  'Centralizar visão',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.88),
+                    fontSize: 8,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SegmentedControl extends StatelessWidget {
+  const _SegmentedControl({
+    required this.leftLabel,
+    required this.rightLabel,
+    required this.isLeftSelected,
+    required this.onSelectLeft,
+    required this.onSelectRight,
+  });
+
+  final String leftLabel;
+  final String rightLabel;
+  final bool isLeftSelected;
+  final VoidCallback onSelectLeft;
+  final VoidCallback onSelectRight;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 22,
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.25),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: GestureDetector(
+              onTap: onSelectLeft,
+              child: Container(
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: isLeftSelected
+                      ? Colors.white.withValues(alpha: 0.18)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  leftLabel,
+                  style: TextStyle(
+                    color: Colors.white
+                        .withValues(alpha: isLeftSelected ? 0.96 : 0.55),
+                    fontSize: 8,
+                    fontWeight:
+                        isLeftSelected ? FontWeight.w600 : FontWeight.w400,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: GestureDetector(
+              onTap: onSelectRight,
+              child: Container(
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: !isLeftSelected
+                      ? Colors.white.withValues(alpha: 0.18)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  rightLabel,
+                  style: TextStyle(
+                    color: Colors.white
+                        .withValues(alpha: !isLeftSelected ? 0.96 : 0.55),
+                    fontSize: 8,
+                    fontWeight:
+                        !isLeftSelected ? FontWeight.w600 : FontWeight.w400,
+                  ),
+                ),
               ),
             ),
           ),
@@ -508,160 +718,57 @@ class _BrowserSpatialWindowState extends State<BrowserSpatialWindow> {
   }
 }
 
-/// Window 3 (Right): Spatial Control Hub & Hand Tracking Diagnostics.
-class ControlHubWindow extends StatelessWidget {
-  const ControlHubWindow({super.key, required this.state});
+class _SettingRow extends StatelessWidget {
+  const _SettingRow({
+    required this.label,
+    required this.valueText,
+    required this.active,
+    required this.onTap,
+  });
 
-  final SpatialState state;
+  final String label;
+  final String valueText;
+  final bool active;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return SpatialWindowFrame(
-      title: 'Central MR',
-      icon: Icons.tune_rounded,
-      accentColor: const Color(0xFFB388FF),
-      isActive: state.activeWindowIndex == 2,
-      opacity: state.windowOpacity,
-      onFocus: () => state.focusWindow(2),
-      child: Padding(
-        padding: const EdgeInsets.all(6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 22,
+        padding: const EdgeInsets.symmetric(horizontal: 7),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(7),
+        ),
+        child: Row(
           children: [
-            // Hand tracking status pill
+            Expanded(
+              child: Text(
+                label,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.85),
+                  fontSize: 8,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
+            ),
             Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
               decoration: BoxDecoration(
-                color: (state.isHandDetected
-                        ? const Color(0xFF00E676)
-                        : const Color(0xFFB388FF))
-                    .withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: (state.isHandDetected
-                          ? const Color(0xFF00E676)
-                          : const Color(0xFFB388FF))
-                      .withValues(alpha: 0.45),
+                color: Colors.white.withValues(alpha: active ? 0.2 : 0.06),
+                borderRadius: BorderRadius.circular(5),
+              ),
+              child: Text(
+                valueText,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: active ? 0.96 : 0.5),
+                  fontSize: 7,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.pan_tool_alt_rounded,
-                    size: 11,
-                    color: state.isHandDetected
-                        ? const Color(0xFF00E676)
-                        : const Color(0xFFB388FF),
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      state.lastGestureLabel,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 8,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 6),
-            // Quick toggle buttons
-            Row(
-              children: [
-                Expanded(
-                  child: _MiniChip(
-                    label: state.isStereoMode ? '2 Olhos' : '1 Tela',
-                    selected: state.isStereoMode,
-                    color: const Color(0xFFB388FF),
-                    onTap: state.toggleStereoMode,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: _MiniChip(
-                    label: state.handTrackingEnabled ? 'Mão ON' : 'Mão OFF',
-                    selected: state.handTrackingEnabled,
-                    color: const Color(0xFF00E676),
-                    onTap: state.toggleHandTracking,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            // IPD / 3D depth control
-            Text(
-              'Profundidade 3D (IPD): ${state.ipdOffset.toStringAsFixed(0)}px',
-              style: const TextStyle(color: Colors.white70, fontSize: 7.5),
-            ),
-            SizedBox(
-              height: 18,
-              child: SliderTheme(
-                data: SliderTheme.of(context).copyWith(
-                  trackHeight: 2,
-                  thumbShape:
-                      const RoundSliderThumbShape(enabledThumbRadius: 5),
-                  overlayShape: SliderComponentShape.noOverlay,
-                ),
-                child: Slider(
-                  value: state.ipdOffset,
-                  min: 0,
-                  max: 16,
-                  activeColor: const Color(0xFFB388FF),
-                  inactiveColor: Colors.white24,
-                  onChanged: state.setIpdOffset,
-                ),
-              ),
-            ),
-            Text(
-              'Opacidade: ${(state.windowOpacity * 100).round()}%',
-              style: const TextStyle(color: Colors.white70, fontSize: 7.5),
-            ),
-            SizedBox(
-              height: 18,
-              child: SliderTheme(
-                data: SliderTheme.of(context).copyWith(
-                  trackHeight: 2,
-                  thumbShape:
-                      const RoundSliderThumbShape(enabledThumbRadius: 5),
-                  overlayShape: SliderComponentShape.noOverlay,
-                ),
-                child: Slider(
-                  value: state.windowOpacity,
-                  min: 0.45,
-                  max: 0.95,
-                  activeColor: const Color(0xFF00E5FF),
-                  inactiveColor: Colors.white24,
-                  onChanged: state.setWindowOpacity,
-                ),
-              ),
-            ),
-            const Spacer(),
-            // Recenter & Gyro row
-            Row(
-              children: [
-                Expanded(
-                  child: _MiniChip(
-                    label: state.gyroEnabled ? 'Giro ON' : 'Giro OFF',
-                    selected: state.gyroEnabled,
-                    color: const Color(0xFF00E5FF),
-                    onTap: state.toggleGyro,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: _MiniChip(
-                    label: 'Centralizar',
-                    selected: false,
-                    color: Colors.white70,
-                    onTap: state.recenterView,
-                  ),
-                ),
-              ],
             ),
           ],
         ),
@@ -670,49 +777,71 @@ class ControlHubWindow extends StatelessWidget {
   }
 }
 
-class _MiniChip extends StatelessWidget {
-  const _MiniChip({
+class _MinimalSlider extends StatelessWidget {
+  const _MinimalSlider({
     required this.label,
-    required this.selected,
-    required this.color,
-    required this.onTap,
+    required this.valueLabel,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.onChanged,
   });
 
   final String label;
-  final bool selected;
-  final Color color;
-  final VoidCallback onTap;
+  final String valueLabel;
+  final double value;
+  final double min;
+  final double max;
+  final ValueChanged<double> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        height: 20,
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        decoration: BoxDecoration(
-          color: selected
-              ? color.withValues(alpha: 0.25)
-              : Colors.white.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(
-            color: selected
-                ? color.withValues(alpha: 0.85)
-                : Colors.white.withValues(alpha: 0.14),
-            width: 0.9,
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.65),
+                  fontSize: 7.5,
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
+            Text(
+              valueLabel,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.9),
+                fontSize: 7.5,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        SizedBox(
+          height: 14,
+          child: SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              trackHeight: 2,
+              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 4.5),
+              overlayShape: SliderComponentShape.noOverlay,
+              activeTrackColor: Colors.white.withValues(alpha: 0.85),
+              inactiveTrackColor: Colors.white.withValues(alpha: 0.16),
+              thumbColor: Colors.white,
+            ),
+            child: Slider(
+              value: value,
+              min: min,
+              max: max,
+              onChanged: onChanged,
+            ),
           ),
         ),
-        child: Text(
-          label,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: selected ? Colors.white : Colors.white70,
-            fontSize: 7.5,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-          ),
-        ),
-      ),
+      ],
     );
   }
 }

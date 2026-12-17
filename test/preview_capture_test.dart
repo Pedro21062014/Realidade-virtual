@@ -49,7 +49,7 @@ void main() {
 
       await expectLater(
         find.byType(RealidadeVirtualApp),
-        matchesGoldenFile('goldens/app_preview_v1.png'),
+        matchesGoldenFile('goldens/app_preview_v2.png'),
       );
     },
     skip: !shouldCapture,
