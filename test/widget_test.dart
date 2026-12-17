@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:realidade_virtual/main.dart';
 
 void main() {
-  testWidgets('Renders minimalist stereo dual-eye MR view with 3 windows',
+  testWidgets('Renders minimalist stereo dual-eye MR view and fullscreen toggle',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1920, 880);
     tester.view.devicePixelRatio = 2.0;
@@ -17,14 +17,17 @@ void main() {
     expect(find.text('OLHO ESQ'), findsOneWidget);
     expect(find.text('OLHO DIR'), findsOneWidget);
 
-    // The 3 floating windows appear in both eyes (header + dock)
-    expect(find.text('Jogos'), findsWidgets);
-    expect(find.text('Navegador'), findsWidgets);
-    expect(find.text('Ajustes'), findsWidgets);
-
-    // Toggle to Tic-Tac-Toe inside Games window
-    await tester.tap(find.text('Velha').first);
+    // Expand a window to fullscreen via the expand icon
+    expect(find.byIcon(Icons.open_in_full_rounded), findsNWidgets(6));
+    await tester.tap(find.byIcon(Icons.open_in_full_rounded).at(1));
     await tester.pumpAndSettle();
-    expect(find.text('Sua vez (X)'), findsNWidgets(2));
+
+    // Now only the expanded window is shown in each eye (2 close_fullscreen icons)
+    expect(find.byIcon(Icons.close_fullscreen_rounded), findsNWidgets(2));
+
+    // Restore back to the 3-window layout
+    await tester.tap(find.byIcon(Icons.close_fullscreen_rounded).first);
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.open_in_full_rounded), findsNWidgets(6));
   });
 }

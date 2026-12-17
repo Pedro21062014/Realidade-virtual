@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show Icons;
 import 'package:realidade_virtual/main.dart';
 
 Future<void> _loadRealFonts() async {
@@ -33,7 +34,7 @@ void main() {
   final shouldCapture = Platform.environment['CAPTURE_PREVIEW'] == 'true';
 
   testWidgets(
-    'Capture HD stereo MR screenshot preview',
+    'Capture HD stereo MR screenshots (3-window and fullscreen)',
     (WidgetTester tester) async {
       await _loadRealFonts();
 
@@ -49,7 +50,16 @@ void main() {
 
       await expectLater(
         find.byType(RealidadeVirtualApp),
-        matchesGoldenFile('goldens/app_preview_v2.png'),
+        matchesGoldenFile('goldens/app_preview_v3_grid.png'),
+      );
+
+      // Tap expand on the center Browser window
+      await tester.tap(find.byIcon(Icons.open_in_full_rounded).at(1));
+      await tester.pumpAndSettle();
+
+      await expectLater(
+        find.byType(RealidadeVirtualApp),
+        matchesGoldenFile('goldens/app_preview_v3_fullscreen.png'),
       );
     },
     skip: !shouldCapture,

@@ -69,43 +69,7 @@ class PassthroughEyeView extends StatelessWidget {
                   _buildTopPill(),
                   const SizedBox(height: 10),
                   Expanded(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // Left Window (Games) subtly angled inward
-                        Expanded(
-                          flex: 10,
-                          child: Transform(
-                            alignment: Alignment.centerRight,
-                            transform: Matrix4.identity()
-                              ..setEntry(3, 2, 0.0012)
-                              ..rotateY(0.14),
-                            child: GamesSpatialWindow(state: state),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        // Center Window (Browser) flat & primary focus
-                        Expanded(
-                          flex: 12,
-                          child: BrowserSpatialWindow(
-                            state: state,
-                            enableLiveWebView: enableLiveWebView,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        // Right Window (Settings) subtly angled inward
-                        Expanded(
-                          flex: 10,
-                          child: Transform(
-                            alignment: Alignment.centerLeft,
-                            transform: Matrix4.identity()
-                              ..setEntry(3, 2, 0.0012)
-                              ..rotateY(-0.14),
-                            child: ControlHubWindow(state: state),
-                          ),
-                        ),
-                      ],
-                    ),
+                    child: _buildWindowStage(),
                   ),
                   const SizedBox(height: 8),
                   _buildBottomDock(),
@@ -158,14 +122,75 @@ class PassthroughEyeView extends StatelessWidget {
     );
   }
 
+  Widget _buildWindowStage() {
+    final expanded = state.expandedWindowIndex;
+    if (expanded == 0) {
+      return GamesSpatialWindow(state: state);
+    }
+    if (expanded == 1) {
+      return BrowserSpatialWindow(
+        state: state,
+        enableLiveWebView: enableLiveWebView,
+      );
+    }
+    if (expanded == 2) {
+      return ControlHubWindow(state: state);
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Left Window (Games) subtly angled inward
+        Expanded(
+          flex: 10,
+          child: Transform(
+            alignment: Alignment.centerRight,
+            transform: Matrix4.identity()
+              ..setEntry(3, 2, 0.0012)
+              ..rotateY(0.14),
+            child: GamesSpatialWindow(state: state),
+          ),
+        ),
+        const SizedBox(width: 8),
+        // Center Window (Browser) flat & primary focus
+        Expanded(
+          flex: 12,
+          child: BrowserSpatialWindow(
+            state: state,
+            enableLiveWebView: enableLiveWebView,
+          ),
+        ),
+        const SizedBox(width: 8),
+        // Right Window (Settings) subtly angled inward
+        Expanded(
+          flex: 10,
+          child: Transform(
+            alignment: Alignment.centerLeft,
+            transform: Matrix4.identity()
+              ..setEntry(3, 2, 0.0012)
+              ..rotateY(-0.14),
+            child: ControlHubWindow(state: state),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildPassthroughBackground() {
     if (cameraController != null && cameraController!.value.isInitialized) {
-      return FittedBox(
-        fit: BoxFit.cover,
-        child: SizedBox(
-          width: cameraController!.value.previewSize?.height ?? 640,
-          height: cameraController!.value.previewSize?.width ?? 480,
-          child: CameraPreview(cameraController!),
+      final previewSize = cameraController!.value.previewSize;
+      // Camera plugin reports previewSize in landscape orientation (width > height).
+      // Since this VR app is locked to landscape, preserve width/height directly.
+      final camW = previewSize?.width ?? 1280;
+      final camH = previewSize?.height ?? 720;
+      return SizedBox.expand(
+        child: FittedBox(
+          fit: BoxFit.cover,
+          child: SizedBox(
+            width: camW,
+            height: camH,
+            child: CameraPreview(cameraController!),
+          ),
         ),
       );
     }

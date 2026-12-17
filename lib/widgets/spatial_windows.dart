@@ -12,16 +12,20 @@ class SpatialWindowFrame extends StatelessWidget {
     required this.title,
     required this.icon,
     required this.isActive,
+    required this.isExpanded,
     required this.opacity,
     required this.onFocus,
+    required this.onToggleExpand,
     required this.child,
   });
 
   final String title;
   final IconData icon;
   final bool isActive;
+  final bool isExpanded;
   final double opacity;
   final VoidCallback onFocus;
+  final VoidCallback onToggleExpand;
   final Widget child;
 
   @override
@@ -65,9 +69,9 @@ class SpatialWindowFrame extends StatelessWidget {
                   ),
                   child: Column(
                     children: [
-                      // Minimalist frosted header
+                      // Minimalist frosted header with fullscreen toggle
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
+                        padding: const EdgeInsets.fromLTRB(10, 7, 8, 6),
                         child: Row(
                           children: [
                             Icon(
@@ -92,15 +96,29 @@ class SpatialWindowFrame extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            if (isActive)
-                              Container(
-                                width: 5,
-                                height: 5,
+                            GestureDetector(
+                              onTap: onToggleExpand,
+                              child: Container(
+                                width: 18,
+                                height: 18,
+                                alignment: Alignment.center,
                                 decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: Colors.white.withValues(alpha: 0.85),
+                                  color: Colors.white.withValues(
+                                    alpha: isExpanded ? 0.2 : 0.08,
+                                  ),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Icon(
+                                  isExpanded
+                                      ? Icons.close_fullscreen_rounded
+                                      : Icons.open_in_full_rounded,
+                                  size: 10,
+                                  color: Colors.white.withValues(
+                                    alpha: isExpanded ? 0.96 : 0.72,
+                                  ),
                                 ),
                               ),
+                            ),
                           ],
                         ),
                       ),
@@ -144,8 +162,10 @@ class GamesSpatialWindow extends StatelessWidget {
       title: 'Jogos',
       icon: Icons.games_outlined,
       isActive: state.activeWindowIndex == 0,
+      isExpanded: state.expandedWindowIndex == 0,
       opacity: state.windowOpacity,
       onFocus: () => state.focusWindow(0),
+      onToggleExpand: () => state.toggleExpandWindow(0),
       child: Padding(
         padding: const EdgeInsets.all(8),
         child: Column(
@@ -386,8 +406,10 @@ class _BrowserSpatialWindowState extends State<BrowserSpatialWindow> {
       title: 'Navegador',
       icon: Icons.language_rounded,
       isActive: widget.state.activeWindowIndex == 1,
+      isExpanded: widget.state.expandedWindowIndex == 1,
       opacity: widget.state.windowOpacity,
       onFocus: () => widget.state.focusWindow(1),
+      onToggleExpand: () => widget.state.toggleExpandWindow(1),
       child: Padding(
         padding: const EdgeInsets.all(8),
         child: Column(
@@ -561,8 +583,10 @@ class ControlHubWindow extends StatelessWidget {
       title: 'Ajustes',
       icon: Icons.tune_rounded,
       isActive: state.activeWindowIndex == 2,
+      isExpanded: state.expandedWindowIndex == 2,
       opacity: state.windowOpacity,
       onFocus: () => state.focusWindow(2),
+      onToggleExpand: () => state.toggleExpandWindow(2),
       child: Padding(
         padding: const EdgeInsets.all(8),
         child: Column(

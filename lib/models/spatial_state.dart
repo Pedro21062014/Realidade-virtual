@@ -30,7 +30,7 @@ class SpatialState extends ChangeNotifier {
   // Stereoscopic VR settings
   bool isStereoMode = true;
   double ipdOffset = 6.0;
-  double windowOpacity = 0.78;
+  double windowOpacity = 0.62;
   bool gyroEnabled = true;
 
   // Head parallax offset from gyroscope (-1.0 .. 1.0)
@@ -45,8 +45,11 @@ class SpatialState extends ChangeNotifier {
   String? hoveredControlId;
   String lastGestureLabel = 'Aguardando mão...';
 
-  // Active spatial window (0 = Jogos, 1 = Navegador, 2 = Central MR)
+  // Active spatial window (0 = Jogos, 1 = Navegador, 2 = Ajustes)
   int activeWindowIndex = 1;
+
+  /// When non-null, that window expands to fullscreen inside each eye viewport.
+  int? expandedWindowIndex;
 
   // Browser window state
   String currentUrl = 'https://www.google.com';
@@ -153,6 +156,20 @@ class SpatialState extends ChangeNotifier {
 
   void focusWindow(int index) {
     activeWindowIndex = index.clamp(0, 2);
+    if (expandedWindowIndex != null) {
+      expandedWindowIndex = activeWindowIndex;
+    }
+    notifyListeners();
+  }
+
+  void toggleExpandWindow(int index) {
+    final target = index.clamp(0, 2);
+    if (expandedWindowIndex == target) {
+      expandedWindowIndex = null;
+    } else {
+      activeWindowIndex = target;
+      expandedWindowIndex = target;
+    }
     notifyListeners();
   }
 
