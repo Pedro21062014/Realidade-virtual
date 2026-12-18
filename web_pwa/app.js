@@ -10,8 +10,8 @@ const BOOKMARKS = [
 
 const state = {
   isStereo: true,
-  ipd: 6,
-  glassOpacity: 0.62,
+  ipd: 0,
+  glassOpacity: 0.72,
   gyroEnabled: true,
   handEnabled: true,
   cameraActive: false,
@@ -176,18 +176,18 @@ function buildEyeMarkup(eyeSide) {
 
               <div class="slider-group">
                 <div class="slider-header">
-                  <span>Distância IPD</span>
-                  <span data-role="ipd-val">6 px</span>
+                  <span>Alinhamento IPD</span>
+                  <span data-role="ipd-val">0 px</span>
                 </div>
-                <input class="mr-slider" data-role="ipd-slider" type="range" min="0" max="16" step="1" value="6" />
+                <input class="mr-slider" data-role="ipd-slider" type="range" min="-20" max="20" step="1" value="0" />
               </div>
 
               <div class="slider-group">
                 <div class="slider-header">
                   <span>Vidro</span>
-                  <span data-role="glass-val">62%</span>
+                  <span data-role="glass-val">72%</span>
                 </div>
-                <input class="mr-slider" data-role="glass-slider" type="range" min="40" max="92" step="2" value="62" />
+                <input class="mr-slider" data-role="glass-slider" type="range" min="40" max="94" step="2" value="72" />
               </div>
 
               <button class="recenter-btn" type="button" data-action="recenter">
@@ -205,6 +205,7 @@ function buildEyeMarkup(eyeSide) {
         <button class="dock-btn" type="button" data-action="focus" data-win="2">${svgIcon('tune', 11)}<span>Ajustes</span></button>
         <span class="dock-sep"></span>
         <button class="dock-btn" type="button" data-action="toggle-stereo" data-role="dock-stereo">${svgIcon('vr', 11)}<span>2 Olhos</span></button>
+        <button class="dock-btn" type="button" data-action="toggle-fullscreen" data-role="dock-fs">${svgIcon('expand', 10)}<span>Tela</span></button>
       </nav>
     </div>
 
@@ -261,6 +262,8 @@ function bindEyeEvents(eye) {
     } else if (action === 'toggle-stereo') {
       state.isStereo = !state.isStereo;
       syncAll();
+    } else if (action === 'toggle-fullscreen') {
+      toggleBrowserFullscreen();
     } else if (action === 'toggle-hand') {
       state.handEnabled = !state.handEnabled;
       syncAll();
@@ -596,8 +599,8 @@ async function startCameraAndTracking() {
     mediaStream = await navigator.mediaDevices.getUserMedia({
       video: {
         facingMode: { ideal: 'environment' },
-        width: { ideal: 1280 },
-        height: { ideal: 720 },
+        width: { ideal: 1920 },
+        height: { ideal: 1080 },
       },
       audio: false,
     });
@@ -769,12 +772,28 @@ async function startGyroscope() {
   }
 }
 
+function requestBrowserFullscreen() {
+  const el = document.documentElement;
+  if (el.requestFullscreen) {
+    el.requestFullscreen().catch(() => {});
+  } else if (el.webkitRequestFullscreen) {
+    el.webkitRequestFullscreen();
+  }
+}
+
+function toggleBrowserFullscreen() {
+  if (document.fullscreenElement || document.webkitFullscreenElement) {
+    if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+  } else {
+    requestBrowserFullscreen();
+  }
+}
+
 document.getElementById('btn-start-mr').addEventListener('click', async () => {
   launchOverlay.classList.add('hidden');
   updateForcedLandscape();
-  if (document.documentElement.requestFullscreen) {
-    document.documentElement.requestFullscreen().catch(() => {});
-  }
+  requestBrowserFullscreen();
   if (screen.orientation && screen.orientation.lock) {
     screen.orientation.lock('landscape').catch(() => {});
   }
@@ -785,6 +804,10 @@ document.getElementById('btn-start-mr').addEventListener('click', async () => {
 document.getElementById('btn-start-preview').addEventListener('click', () => {
   launchOverlay.classList.add('hidden');
   updateForcedLandscape();
+  requestBrowserFullscreen();
+  if (screen.orientation && screen.orientation.lock) {
+    screen.orientation.lock('landscape').catch(() => {});
+  }
   state.handDetected = true;
   state.dwellProgress = 0.62;
   syncAll();
