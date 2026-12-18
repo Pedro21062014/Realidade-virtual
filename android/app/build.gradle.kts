@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.pedro.vr.realidade_virtual"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

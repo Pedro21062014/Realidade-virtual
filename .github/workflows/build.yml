@@ -1,4 +1,4 @@
-name: Build APK & IPA (Flutter MR)
+name: Build & Release APK/IPA (Flutter MR)
 
 on:
   push:
@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [ main ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   test-and-analyze:
@@ -42,11 +45,13 @@ jobs:
         run: flutter pub get
       - name: Build release APK
         run: flutter build apk --release
+      - name: Prepare APK asset
+        run: cp build/app/outputs/flutter-apk/app-release.apk RealidadeVirtual-Android.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: RealidadeVirtual-Android-APK
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: RealidadeVirtual-Android.apk
           retention-days: 30
 
   build-ios-ipa:
@@ -68,10 +73,47 @@ jobs:
           mkdir -p build/ios/ipa/Payload
           cp -r build/ios/iphoneos/Runner.app build/ios/ipa/Payload/
           cd build/ios/ipa
-          zip -r RealidadeVirtual-unsigned.ipa Payload
+          zip -r RealidadeVirtual-iOS-unsigned.ipa Payload
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
           name: RealidadeVirtual-iOS-IPA
-          path: build/ios/ipa/RealidadeVirtual-unsigned.ipa
+          path: build/ios/ipa/RealidadeVirtual-iOS-unsigned.ipa
           retention-days: 30
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [ build-android-apk, build-ios-ipa ]
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Android APK
+        uses: actions/download-artifact@v4
+        with:
+          name: RealidadeVirtual-Android-APK
+          path: release-assets
+      - name: Download iOS IPA
+        uses: actions/download-artifact@v4
+        with:
+          name: RealidadeVirtual-iOS-IPA
+          path: release-assets
+      - name: Create GitHub Release with APK and IPA
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v1.0.${{ github.run_number }}"
+          gh release create "$TAG" \
+            release-assets/RealidadeVirtual-Android.apk \
+            release-assets/RealidadeVirtual-iOS-unsigned.ipa \
+            --title "Realidade Virtual MR $TAG" \
+            --latest \
+            --notes "### Downloads disponíveis
+          - **Android:** \`RealidadeVirtual-Android.apk\` (instale direto no celular ativando fontes desconhecidas)
+          - **iOS (iPhone):** \`RealidadeVirtual-iOS-unsigned.ipa\` (instale via AltStore, Sideloadly ou assine com conta Apple Developer)
+
+          ### Novidades desta build
+          - Visão estereoscópica (2 olhos) com passthrough da câmera traseira em paisagem
+          - Interface minimalista em vidro fosco com 3 janelas flutuantes e **Modo Tela Inteira**
+          - Rastreamento de mão com clique por pinça e foco (*dwell*)
+          - Commit: \`${{ github.sha }}\`"
