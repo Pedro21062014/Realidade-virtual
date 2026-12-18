@@ -36,14 +36,22 @@ const state = {
   browserTitle: 'Início',
   browserUrl: '',
   headOffset: { x: 0, y: 0 },
+  stageScrollY: 0,
 };
 
 let mediaStream = null;
 let handLandmarker = null;
+let isForceRotated = false;
 let lastVideoTime = -1;
-let lastPinchTime = 0;
+let lastClickTime = 0;
 let stablePos = { x: 0.52, y: 0.52 };
 let dwellStart = 0;
+let hoveredEl = null;
+let pinchStartPos = null;
+let lastPinchPos = null;
+let pinchDragged = false;
+let pinchTargetEl = null;
+let pinchWinIndex = null;
 
 const stageEl = document.getElementById('mr-stage');
 const leftEyeEl = stageEl.querySelector('[data-eye="left"]');
@@ -262,6 +270,7 @@ function bindEyeEvents(eye) {
       syncAll();
     } else if (action === 'recenter') {
       state.headOffset = { x: 0, y: 0 };
+      state.stageScrollY = 0;
       updateParallaxVars();
     }
   });
@@ -366,7 +375,7 @@ function updateParallaxVars() {
   document.documentElement.style.setProperty('--ipd-offset', `${state.ipd}px`);
   document.documentElement.style.setProperty('--glass-opacity', `${state.glassOpacity}`);
   document.documentElement.style.setProperty('--head-x', `${state.headOffset.x}px`);
-  document.documentElement.style.setProperty('--head-y', `${state.headOffset.y}px`);
+  document.documentElement.style.setProperty('--head-y', `${state.headOffset.y + state.stageScrollY}px`);
 }
 
 function syncAll() {
@@ -495,14 +504,90 @@ function syncCursors() {
   });
 }
 
-function dispatchSpatialClick() {
+function updateForcedLandscape() {
+  const portrait = window.innerHeight > window.innerWidth;
+  isForceRotated = portrait;
+  stageEl.classList.toggle('force-landscape', portrait);
+}
+
+window.addEventListener('resize', updateForcedLandscape);
+window.addEventListener('orientationchange', updateForcedLandscape);
+
+function getScreenPointForHand() {
   const rect = leftEyeEl.getBoundingClientRect();
-  const clientX = rect.left + state.handPos.x * rect.width;
-  const clientY = rect.top + state.handPos.y * rect.height;
+  if (isForceRotated) {
+    // Stage is rotated 90deg clockwise inside portrait viewport:
+    // stage X runs top->bottom (screen Y), stage Y runs right->left (screen X).
+    return {
+      clientX: rect.left + (1 - state.handPos.y) * rect.width,
+      clientY: rect.top + state.handPos.x * rect.height,
+    };
+  }
+  return {
+    clientX: rect.left + state.handPos.x * rect.width,
+    clientY: rect.top + state.handPos.y * rect.height,
+  };
+}
+
+function getInteractiveAtHand() {
+  const { clientX, clientY } = getScreenPointForHand();
   const el = document.elementFromPoint(clientX, clientY);
-  if (el) {
-    const clickable = el.closest('button, [data-action]');
-    if (clickable) clickable.click();
+  if (!el) return null;
+  return el.closest('button, input[type="range"], [data-action]');
+}
+
+function updateSpatialHover(nextEl) {
+  if (hoveredEl === nextEl) return;
+  if (hoveredEl) hoveredEl.classList.remove('spatial-hover');
+  hoveredEl = nextEl;
+  if (hoveredEl) hoveredEl.classList.add('spatial-hover');
+}
+
+function triggerSpatialClick(targetEl) {
+  const el = targetEl || getInteractiveAtHand();
+  if (!el) return false;
+  el.classList.add('spatial-click-flash');
+  setTimeout(() => el.classList.remove('spatial-click-flash'), 160);
+  if (el.tagName === 'INPUT' && el.type === 'range') {
+    el.focus();
+  } else {
+    el.click();
+  }
+  return true;
+}
+
+function applyPinchDrag(dx, dy) {
+  // 1. If pinching a range slider, scrub it horizontally
+  if (pinchTargetEl && pinchTargetEl.tagName === 'INPUT' && pinchTargetEl.type === 'range') {
+    const min = Number(pinchTargetEl.min);
+    const max = Number(pinchTargetEl.max);
+    const current = Number(pinchTargetEl.value);
+    const next = Math.max(min, Math.min(max, current + dx * (max - min) * 1.8));
+    pinchTargetEl.value = String(Math.round(next));
+    pinchTargetEl.dispatchEvent(new Event('input', { bubbles: true }));
+    return;
+  }
+
+  // 2. Scroll the active window body in both eyes AND smoothly shift vertical stage offset
+  let scrolledInternally = false;
+  if (pinchWinIndex !== null) {
+    const bodies = [
+      leftEyeEl.querySelector(`.window-slot[data-win="${pinchWinIndex}"] .window-body`),
+      rightEyeEl.querySelector(`.window-slot[data-win="${pinchWinIndex}"] .window-body`),
+    ];
+    for (const body of bodies) {
+      if (body && body.scrollHeight > body.clientHeight + 4) {
+        const before = body.scrollTop;
+        body.scrollTop -= dy * 480;
+        if (Math.abs(body.scrollTop - before) > 0.5) scrolledInternally = true;
+      }
+    }
+  }
+
+  // Always allow lowering/raising the floating spatial windows when dragging vertically
+  if (!scrolledInternally) {
+    state.stageScrollY = Math.max(-130, Math.min(130, state.stageScrollY + dy * 360));
+    updateParallaxVars();
   }
 }
 
@@ -529,7 +614,6 @@ async function startCameraAndTracking() {
     state.cameraActive = true;
     syncAll();
 
-    // Load MediaPipe HandLandmarker asynchronously for real 21-point hand tracking
     initMediaPipeHands(videos[0]);
   } catch (err) {
     console.warn('Câmera indisponível, seguindo em modo prévia:', err);
@@ -544,15 +628,22 @@ async function initMediaPipeHands(videoEl) {
     const fileset = await vision.FilesetResolver.forVisionTasks(
       'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
     );
-    handLandmarker = await vision.HandLandmarker.createFromOptions(fileset, {
-      baseOptions: {
-        modelAssetPath:
-          'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
-        delegate: 'GPU',
-      },
-      runningMode: 'VIDEO',
-      numHands: 1,
-    });
+    const modelUrl =
+      'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+    try {
+      handLandmarker = await vision.HandLandmarker.createFromOptions(fileset, {
+        baseOptions: { modelAssetPath: modelUrl, delegate: 'GPU' },
+        runningMode: 'VIDEO',
+        numHands: 1,
+      });
+    } catch (_) {
+      // Fallback to CPU delegate for older iOS Safari WebGL contexts
+      handLandmarker = await vision.HandLandmarker.createFromOptions(fileset, {
+        baseOptions: { modelAssetPath: modelUrl, delegate: 'CPU' },
+        runningMode: 'VIDEO',
+        numHands: 1,
+      });
+    }
     requestAnimationFrame(() => handLoop(videoEl));
   } catch (err) {
     console.warn('MediaPipe Hands não pôde ser carregado:', err);
@@ -570,36 +661,79 @@ function handLoop(videoEl) {
         const indexTip = lm[8];
         const thumbTip = lm[4];
 
-        // Smooth cursor position
-        const alpha = 0.35;
-        state.handPos.x = state.handPos.x * (1 - alpha) + indexTip.x * alpha;
-        state.handPos.y = state.handPos.y * (1 - alpha) + indexTip.y * alpha;
+        // Map landmark coordinates cleanly into stage space (accounting for forced portrait rotation)
+        const rawX = isForceRotated ? indexTip.y : indexTip.x;
+        const rawY = isForceRotated ? (1 - indexTip.x) : indexTip.y;
+
+        const alpha = 0.36;
+        state.handPos.x = Math.max(0.03, Math.min(0.97, state.handPos.x * (1 - alpha) + rawX * alpha));
+        state.handPos.y = Math.max(0.04, Math.min(0.96, state.handPos.y * (1 - alpha) + rawY * alpha));
         state.handDetected = true;
 
-        // Real thumb-index pinch detection
+        const currentTarget = getInteractiveAtHand();
+        updateSpatialHover(currentTarget);
+
+        // Thumb-index pinch with hysteresis (0.075 engage, 0.095 release)
         const pinchDist = Math.hypot(indexTip.x - thumbTip.x, indexTip.y - thumbTip.y);
-        const isPinching = pinchDist < 0.055;
-        if (isPinching && !state.handPinching && now - lastPinchTime > 500) {
-          lastPinchTime = now;
+        const isPinching = state.handPinching ? pinchDist < 0.095 : pinchDist < 0.075;
+
+        if (isPinching && !state.handPinching) {
+          // Pinch started
+          pinchStartPos = { ...state.handPos };
+          lastPinchPos = { ...state.handPos };
+          pinchDragged = false;
+          pinchTargetEl = currentTarget;
+          const slot = currentTarget ? currentTarget.closest('.window-slot') : null;
+          pinchWinIndex = slot ? Number(slot.dataset.win) : state.activeWindow;
           dwellStart = 0;
           state.dwellProgress = 0;
-          dispatchSpatialClick();
+        } else if (isPinching && state.handPinching && lastPinchPos) {
+          // Pinch held -> check for drag (scroll / lower / scrub slider)
+          const totalMove = Math.hypot(
+            state.handPos.x - pinchStartPos.x,
+            state.handPos.y - pinchStartPos.y
+          );
+          if (totalMove > 0.022) {
+            pinchDragged = true;
+            const dx = state.handPos.x - lastPinchPos.x;
+            const dy = state.handPos.y - lastPinchPos.y;
+            applyPinchDrag(dx, dy);
+          }
+          lastPinchPos = { ...state.handPos };
+        } else if (!isPinching && state.handPinching) {
+          // Pinch released -> quick pinch triggers click if not dragged
+          if (!pinchDragged && now - lastClickTime > 400) {
+            lastClickTime = now;
+            triggerSpatialClick(pinchTargetEl);
+          }
+          pinchStartPos = null;
+          lastPinchPos = null;
+          pinchTargetEl = null;
+          pinchWinIndex = null;
+          pinchDragged = false;
         }
         state.handPinching = isPinching;
 
-        // Dwell-to-click when hand stays steady
-        const moveDist = Math.hypot(state.handPos.x - stablePos.x, state.handPos.y - stablePos.y);
-        if (moveDist < 0.035 && !isPinching) {
-          if (!dwellStart) dwellStart = now;
-          const elapsed = now - dwellStart;
-          state.dwellProgress = Math.min(elapsed / 950, 1);
-          if (elapsed >= 950) {
+        // Reliable element-locked Dwell-to-Click (750ms) when not pinching
+        if (!isPinching && now - lastClickTime > 850) {
+          const moveDist = Math.hypot(state.handPos.x - stablePos.x, state.handPos.y - stablePos.y);
+          const lockedOnSameButton = Boolean(currentTarget && currentTarget === hoveredEl);
+          if (lockedOnSameButton || moveDist < 0.068) {
+            if (!dwellStart) dwellStart = now;
+            const elapsed = now - dwellStart;
+            state.dwellProgress = Math.min(elapsed / 750, 1);
+            if (elapsed >= 750) {
+              dwellStart = 0;
+              state.dwellProgress = 0;
+              lastClickTime = now;
+              triggerSpatialClick(currentTarget);
+            }
+          } else {
+            stablePos = { ...state.handPos };
             dwellStart = 0;
             state.dwellProgress = 0;
-            dispatchSpatialClick();
           }
-        } else {
-          stablePos = { ...state.handPos };
+        } else if (!isPinching) {
           dwellStart = 0;
           state.dwellProgress = 0;
         }
@@ -608,6 +742,7 @@ function handLoop(videoEl) {
         state.handPinching = false;
         state.dwellProgress = 0;
         dwellStart = 0;
+        updateSpatialHover(null);
       }
       syncCursors();
     }
@@ -636,8 +771,12 @@ async function startGyroscope() {
 
 document.getElementById('btn-start-mr').addEventListener('click', async () => {
   launchOverlay.classList.add('hidden');
+  updateForcedLandscape();
   if (document.documentElement.requestFullscreen) {
     document.documentElement.requestFullscreen().catch(() => {});
+  }
+  if (screen.orientation && screen.orientation.lock) {
+    screen.orientation.lock('landscape').catch(() => {});
   }
   await startGyroscope();
   await startCameraAndTracking();
@@ -645,9 +784,11 @@ document.getElementById('btn-start-mr').addEventListener('click', async () => {
 
 document.getElementById('btn-start-preview').addEventListener('click', () => {
   launchOverlay.classList.add('hidden');
+  updateForcedLandscape();
   state.handDetected = true;
   state.dwellProgress = 0.62;
   syncAll();
 });
 
+updateForcedLandscape();
 initEyes();

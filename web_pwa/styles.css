@@ -152,6 +152,17 @@ html, body {
   background: #000;
 }
 
+/* Force landscape layout even when the phone is held upright (portrait lock on iPhone) */
+.mr-stage.force-landscape {
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  width: 100vh;
+  height: 100vw;
+  transform: translate(-50%, -50%) rotate(90deg);
+  transform-origin: center center;
+}
+
 .mr-stage.mono-mode .eye-divider,
 .mr-stage.mono-mode .eye-viewport[data-eye="right"] {
   display: none;
@@ -426,7 +437,24 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 7px;
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+
+.window-body::-webkit-scrollbar {
+  display: none;
+}
+
+.spatial-hover {
+  outline: 1.5px solid rgba(255, 255, 255, 0.85) !important;
+  background: rgba(255, 255, 255, 0.22) !important;
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.25);
+}
+
+.spatial-click-flash {
+  transform: scale(0.95) !important;
+  background: rgba(255, 255, 255, 0.36) !important;
 }
 
 /* =========================================================
