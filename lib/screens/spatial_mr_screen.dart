@@ -85,7 +85,7 @@ class _SpatialMrScreenState extends State<SpatialMrScreen>
 
       final controller = CameraController(
         rearCamera,
-        ResolutionPreset.medium,
+        ResolutionPreset.high,
         enableAudio: false,
       );
 

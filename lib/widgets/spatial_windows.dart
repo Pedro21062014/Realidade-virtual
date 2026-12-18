@@ -37,33 +37,25 @@ class SpatialWindowFrame extends StatelessWidget {
         children: [
           Expanded(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(16),
               child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                filter: ImageFilter.blur(sigmaX: 3.5, sigmaY: 3.5),
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
+                  duration: const Duration(milliseconds: 200),
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        const Color(0xFF1F242D)
-                            .withValues(alpha: surfaceAlpha + 0.08),
-                        const Color(0xFF12151B).withValues(alpha: surfaceAlpha),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(18),
+                    color: const Color(0xFF0F1218).withValues(alpha: surfaceAlpha + 0.14),
+                    borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: Colors.white.withValues(
-                        alpha: isActive ? 0.34 : 0.14,
+                        alpha: isActive ? 0.48 : 0.22,
                       ),
-                      width: isActive ? 1.1 : 0.75,
+                      width: isActive ? 1.15 : 0.85,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.36),
-                        blurRadius: 20,
-                        offset: const Offset(0, 8),
+                        color: Colors.black.withValues(alpha: 0.34),
+                        blurRadius: 14,
+                        offset: const Offset(0, 6),
                       ),
                     ],
                   ),
@@ -76,9 +68,9 @@ class SpatialWindowFrame extends StatelessWidget {
                           children: [
                             Icon(
                               icon,
-                              size: 11,
+                              size: 11.5,
                               color: Colors.white.withValues(
-                                alpha: isActive ? 0.95 : 0.55,
+                                alpha: isActive ? 1.0 : 0.72,
                               ),
                             ),
                             const SizedBox(width: 6),
@@ -88,10 +80,10 @@ class SpatialWindowFrame extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   color: Colors.white.withValues(
-                                    alpha: isActive ? 0.96 : 0.68,
+                                    alpha: isActive ? 1.0 : 0.82,
                                   ),
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w500,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
                                   letterSpacing: 0.2,
                                 ),
                               ),
@@ -614,11 +606,11 @@ class ControlHubWindow extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             _MinimalSlider(
-              label: 'Distância IPD',
+              label: 'Alinhamento IPD',
               valueLabel: '${state.ipdOffset.toStringAsFixed(0)} px',
               value: state.ipdOffset,
-              min: 0,
-              max: 16,
+              min: -20,
+              max: 20,
               onChanged: state.setIpdOffset,
             ),
             const SizedBox(height: 6),

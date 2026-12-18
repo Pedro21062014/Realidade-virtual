@@ -29,8 +29,8 @@ class SpatialState extends ChangeNotifier {
 
   // Stereoscopic VR settings
   bool isStereoMode = true;
-  double ipdOffset = 6.0;
-  double windowOpacity = 0.62;
+  double ipdOffset = 0.0;
+  double windowOpacity = 0.72;
   bool gyroEnabled = true;
 
   // Head parallax offset from gyroscope (-1.0 .. 1.0)
@@ -83,7 +83,7 @@ class SpatialState extends ChangeNotifier {
   }
 
   void setIpdOffset(double value) {
-    ipdOffset = value.clamp(0.0, 16.0);
+    ipdOffset = value.clamp(-20.0, 20.0);
     notifyListeners();
   }
 

@@ -140,19 +140,12 @@ class PassthroughEyeView extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Left Window (Games) subtly angled inward
+        // Flat, pixel-sharp panels for maximum clarity through VR headset lenses
         Expanded(
           flex: 10,
-          child: Transform(
-            alignment: Alignment.centerRight,
-            transform: Matrix4.identity()
-              ..setEntry(3, 2, 0.0012)
-              ..rotateY(0.14),
-            child: GamesSpatialWindow(state: state),
-          ),
+          child: GamesSpatialWindow(state: state),
         ),
         const SizedBox(width: 8),
-        // Center Window (Browser) flat & primary focus
         Expanded(
           flex: 12,
           child: BrowserSpatialWindow(
@@ -161,16 +154,9 @@ class PassthroughEyeView extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        // Right Window (Settings) subtly angled inward
         Expanded(
           flex: 10,
-          child: Transform(
-            alignment: Alignment.centerLeft,
-            transform: Matrix4.identity()
-              ..setEntry(3, 2, 0.0012)
-              ..rotateY(-0.14),
-            child: ControlHubWindow(state: state),
-          ),
+          child: ControlHubWindow(state: state),
         ),
       ],
     );
@@ -207,16 +193,16 @@ class PassthroughEyeView extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+        filter: ImageFilter.blur(sigmaX: 3.5, sigmaY: 3.5),
         child: Container(
-          height: 20,
+          height: 22,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
-            color: const Color(0xFF141820).withValues(alpha: 0.58),
+            color: const Color(0xFF0E1117).withValues(alpha: 0.74),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.14),
-              width: 0.7,
+              color: Colors.white.withValues(alpha: 0.22),
+              width: 0.8,
             ),
           ),
           child: Row(
@@ -228,7 +214,7 @@ class PassthroughEyeView extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: Colors.white.withValues(
-                    alpha: state.isHandDetected ? 0.95 : 0.4,
+                    alpha: state.isHandDetected ? 0.98 : 0.45,
                   ),
                 ),
               ),
@@ -236,25 +222,25 @@ class PassthroughEyeView extends StatelessWidget {
               Text(
                 eyeTag,
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.9),
-                  fontSize: 7.5,
+                  color: Colors.white.withValues(alpha: 0.96),
+                  fontSize: 8,
                   fontWeight: FontWeight.w600,
-                  letterSpacing: 0.9,
+                  letterSpacing: 0.8,
                 ),
               ),
               Container(
                 width: 1,
                 height: 8,
                 margin: const EdgeInsets.symmetric(horizontal: 7),
-                color: Colors.white.withValues(alpha: 0.18),
+                color: Colors.white.withValues(alpha: 0.22),
               ),
               Text(
                 cameraController?.value.isInitialized == true
                     ? 'Câmera ativa'
                     : 'Passthrough',
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.6),
-                  fontSize: 7.5,
+                  color: Colors.white.withValues(alpha: 0.78),
+                  fontSize: 8,
                   fontWeight: FontWeight.w400,
                 ),
               ),
@@ -269,16 +255,16 @@ class PassthroughEyeView extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(22),
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        filter: ImageFilter.blur(sigmaX: 3.5, sigmaY: 3.5),
         child: Container(
           height: 30,
           padding: const EdgeInsets.symmetric(horizontal: 6),
           decoration: BoxDecoration(
-            color: const Color(0xFF141820).withValues(alpha: 0.65),
+            color: const Color(0xFF0E1117).withValues(alpha: 0.78),
             borderRadius: BorderRadius.circular(22),
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.16),
-              width: 0.75,
+              color: Colors.white.withValues(alpha: 0.22),
+              width: 0.8,
             ),
           ),
           child: Row(
