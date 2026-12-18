@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="VR MR" />
+  <meta name="theme-color" content="#0b0d11" />
+  <meta name="description" content="Realidade Mista estereoscópica para iPhone e Android em óculos VR de celular, com câmera passthrough, 3 janelas flutuantes, modo tela inteira e rastreamento de mão." />
+  <title>Realidade Virtual MR — Web &amp; iPhone</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- One-tap start overlay (unlocks iOS Safari Camera + Gyroscope + Fullscreen) -->
+  <div id="launch-overlay" class="launch-overlay">
+    <div class="launch-card">
+      <div class="launch-icon" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="6" width="20" height="12" rx="4" />
+          <path d="M9.5 18c.6-1.8 1.5-2.8 2.5-2.8s1.9 1 2.5 2.8" />
+          <circle cx="8" cy="12" r="1.5" />
+          <circle cx="16" cy="12" r="1.5" />
+        </svg>
+      </div>
+      <h1>Realidade Virtual MR</h1>
+      <p>
+        Experiência espacial em vidro fosco para iPhone e Android. Use a câmera traseira no fundo,
+        controle as 3 janelas flutuantes com gestos da mão e encaixe o celular nos óculos VR na horizontal.
+      </p>
+      <div class="launch-actions">
+        <button id="btn-start-mr" class="btn-primary" type="button">
+          Iniciar com Câmera e Mãos
+        </button>
+        <button id="btn-start-preview" class="btn-ghost" type="button">
+          Abrir em Modo Prévia (sem câmera)
+        </button>
+      </div>
+      <div class="launch-tip">
+        No iPhone: toque em Compartilhar &rarr; Adicionar à Tela de Início para rodar em tela cheia.
+      </div>
+    </div>
+  </div>
+
+  <!-- Stereoscopic Dual-Eye Stage -->
+  <main id="mr-stage" class="mr-stage" aria-label="Ambiente de Realidade Mista">
+    <section class="eye-viewport" data-eye="left" aria-label="Olho Esquerdo"></section>
+    <div class="eye-divider" aria-hidden="true"></div>
+    <section class="eye-viewport" data-eye="right" aria-label="Olho Direito"></section>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

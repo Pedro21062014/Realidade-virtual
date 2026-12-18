@@ -1,10 +1,13 @@
 # Realidade Virtual MR
 
+[![Abrir no iPhone / Web](https://img.shields.io/badge/Abrir%20no%20iPhone%20%2F%20Web-GitHub%20Pages-000000?logo=safari&logoColor=white)](https://pedro21062014.github.io/Realidade-virtual/)
 [![Build & Release APK/IPA](https://github.com/Pedro21062014/Realidade-virtual/actions/workflows/build.yml/badge.svg)](https://github.com/Pedro21062014/Realidade-virtual/actions/workflows/build.yml)
 [![Latest Release](https://img.shields.io/github/v/release/Pedro21062014/Realidade-virtual?label=Download%20APK%20%2F%20IPA&color=111827)](https://github.com/Pedro21062014/Realidade-virtual/releases/latest)
 [![Flutter](https://img.shields.io/badge/Flutter-3.50-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 
-Aplicativo de **Realidade Mista (MR)** e computação espacial desenvolvido em **Flutter** para transformar qualquer smartphone em um headset estilo *Meta Quest / visionOS* usando óculos VR de celular (Google Cardboard, VR Box e compatíveis).
+Aplicativo e **Web App (PWA)** de **Realidade Mista (MR)** para transformar qualquer iPhone ou Android em um headset estilo *Meta Quest / visionOS* usando óculos VR de celular (Google Cardboard, VR Box e compatíveis).
+
+> **No iPhone (sem instalar IPA):** abra direto no Safari em **[pedro21062014.github.io/Realidade-virtual](https://pedro21062014.github.io/Realidade-virtual/)** e toque em *Compartilhar → Adicionar à Tela de Início* para rodar em tela cheia com câmera traseira + **MediaPipe Hands**.
 
 O app usa a **câmera traseira ao vivo como fundo (passthrough)** em visão estereoscópica dividida para os dois olhos, exibe **três janelas flutuantes minimalistas em vidro fosco** (com opção de **Tela Inteira**) e reconhece os **movimentos da mão** pela câmera para clicar em jogos, sites e controles.
 

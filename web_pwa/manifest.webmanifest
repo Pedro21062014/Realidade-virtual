@@ -1,0 +1,18 @@
+{
+  "name": "Realidade Virtual MR",
+  "short_name": "VR MR",
+  "description": "Experiência de Realidade Mista estereoscópica para óculos VR de celular com câmera passthrough, janelas flutuantes e rastreamento de mão.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0b0d11",
+  "theme_color": "#0b0d11",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
