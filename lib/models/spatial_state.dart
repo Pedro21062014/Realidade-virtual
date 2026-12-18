@@ -36,6 +36,9 @@ class SpatialState extends ChangeNotifier {
   // Head parallax offset from gyroscope (-1.0 .. 1.0)
   Offset headOffset = Offset.zero;
 
+  // Vertical pinch-and-drag offset for raising/lowering floating windows
+  double stageScrollY = 0.0;
+
   // Hand tracking state (normalized 0.0..1.0 within an eye viewport)
   bool handTrackingEnabled = true;
   bool isHandDetected = false;
@@ -112,6 +115,12 @@ class SpatialState extends ChangeNotifier {
 
   void recenterView() {
     headOffset = Offset.zero;
+    stageScrollY = 0.0;
+    notifyListeners();
+  }
+
+  void adjustStageScrollY(double deltaPx) {
+    stageScrollY = (stageScrollY + deltaPx).clamp(-120.0, 120.0);
     notifyListeners();
   }
 

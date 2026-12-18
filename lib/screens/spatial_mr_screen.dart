@@ -32,6 +32,11 @@ class _SpatialMrScreenState extends State<SpatialMrScreen>
   Offset _lastStableHandPos = const Offset(0.5, 0.5);
   int _dwellTicks = 0;
   int _syntheticPointerId = 9001;
+  DateTime _lastClickAt = DateTime.fromMillisecondsSinceEpoch(0);
+  bool _wasPinching = false;
+  Offset? _pinchStartPos;
+  Offset? _lastPinchPos;
+  bool _pinchDragged = false;
 
   @override
   void initState() {
@@ -116,23 +121,50 @@ class _SpatialMrScreenState extends State<SpatialMrScreen>
     final result = _handTracker.processCameraImage(image);
     if (result == null) return;
 
+    final pos = result.normalizedPosition;
+    final isPinching = result.detected && result.pinching;
+
     _state.updateHandTracking(
       detected: result.detected,
-      normalizedPosition: result.normalizedPosition,
-      pinching: result.pinching,
+      normalizedPosition: pos,
+      pinching: isPinching,
       label: result.label,
     );
 
-    if (result.pinching) {
+    final now = DateTime.now();
+    if (isPinching && !_wasPinching) {
+      _pinchStartPos = pos;
+      _lastPinchPos = pos;
+      _pinchDragged = false;
       _dwellTicks = 0;
       _state.updateDwell(null, 0);
-      _triggerHandClickAt(result.normalizedPosition);
+    } else if (isPinching && _wasPinching && _lastPinchPos != null) {
+      final totalMove = (pos - (_pinchStartPos ?? pos)).distance;
+      if (totalMove > 0.022) {
+        _pinchDragged = true;
+        final dy = pos.dy - _lastPinchPos!.dy;
+        _state.adjustStageScrollY(dy * 340.0);
+      }
+      _lastPinchPos = pos;
+    } else if (!isPinching && _wasPinching) {
+      if (!_pinchDragged && now.difference(_lastClickAt).inMilliseconds > 400) {
+        _lastClickAt = now;
+        _triggerHandClickAt(_pinchStartPos ?? pos);
+      }
+      _pinchStartPos = null;
+      _lastPinchPos = null;
+      _pinchDragged = false;
     }
+    _wasPinching = isPinching;
   }
 
   void _startDwellLoop() {
     _dwellTimer = Timer.periodic(const Duration(milliseconds: 100), (_) {
-      if (!_state.handTrackingEnabled || !_state.isHandDetected) {
+      final now = DateTime.now();
+      if (!_state.handTrackingEnabled ||
+          !_state.isHandDetected ||
+          _state.isPinching ||
+          now.difference(_lastClickAt).inMilliseconds < 800) {
         if (_dwellTicks > 0) {
           _dwellTicks = 0;
           _state.updateDwell(null, 0);
@@ -140,13 +172,15 @@ class _SpatialMrScreenState extends State<SpatialMrScreen>
         return;
       }
 
+      // Generous 0.075 stability radius to tolerate mid-air hand micro-jitter
       final dist = (_state.handPosition - _lastStableHandPos).distance;
-      if (dist < 0.045) {
+      if (dist < 0.075) {
         _dwellTicks++;
-        final progress = (_dwellTicks / 10).clamp(0.0, 1.0);
+        final progress = (_dwellTicks / 7).clamp(0.0, 1.0);
         _state.updateDwell('dwell', progress);
-        if (_dwellTicks >= 10) {
+        if (_dwellTicks >= 7) {
           _dwellTicks = 0;
+          _lastClickAt = now;
           _state.updateDwell(null, 0);
           _triggerHandClickAt(_state.handPosition);
         }
@@ -214,61 +248,66 @@ class _SpatialMrScreenState extends State<SpatialMrScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: AnimatedBuilder(
-        animation: _state,
-        builder: (context, _) {
-          if (!_state.isStereoMode) {
-            return KeyedSubtree(
-              key: _primaryEyeKey,
-              child: PassthroughEyeView(
-                state: _state,
-                isLeftEye: true,
-                cameraController: _cameraController,
-                enableLiveWebView: true,
-              ),
-            );
-          }
+    final size = MediaQuery.of(context).size;
+    final forceRotate = size.height > size.width;
 
-          // Side-by-side Stereoscopic VR Split-Screen (Left Eye | Nose Bridge | Right Eye)
-          return Row(
-            children: [
-              Expanded(
-                child: KeyedSubtree(
-                  key: _primaryEyeKey,
-                  child: PassthroughEyeView(
-                    state: _state,
-                    isLeftEye: true,
-                    cameraController: _cameraController,
-                    enableLiveWebView: true,
-                  ),
-                ),
-              ),
-              // Center VR divider line
-              Container(
-                width: 3,
-                color: Colors.black,
-                child: Center(
-                  child: Container(
-                    width: 1,
-                    height: 60,
-                    color: Colors.white.withValues(alpha: 0.18),
-                  ),
-                ),
-              ),
-              Expanded(
+    final content = AnimatedBuilder(
+      animation: _state,
+      builder: (context, _) {
+        if (!_state.isStereoMode) {
+          return KeyedSubtree(
+            key: _primaryEyeKey,
+            child: PassthroughEyeView(
+              state: _state,
+              isLeftEye: true,
+              cameraController: _cameraController,
+              enableLiveWebView: true,
+            ),
+          );
+        }
+
+        // Side-by-side Stereoscopic VR Split-Screen (Left Eye | Nose Bridge | Right Eye)
+        return Row(
+          children: [
+            Expanded(
+              child: KeyedSubtree(
+                key: _primaryEyeKey,
                 child: PassthroughEyeView(
                   state: _state,
-                  isLeftEye: false,
+                  isLeftEye: true,
                   cameraController: _cameraController,
                   enableLiveWebView: true,
                 ),
               ),
-            ],
-          );
-        },
-      ),
+            ),
+            // Center VR divider line
+            Container(
+              width: 3,
+              color: Colors.black,
+              child: Center(
+                child: Container(
+                  width: 1,
+                  height: 60,
+                  color: Colors.white.withValues(alpha: 0.18),
+                ),
+              ),
+            ),
+            Expanded(
+              child: PassthroughEyeView(
+                state: _state,
+                isLeftEye: false,
+                cameraController: _cameraController,
+                enableLiveWebView: true,
+              ),
+            ),
+          ],
+        );
+      },
+    );
+
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: forceRotate ? RotatedBox(quarterTurns: 1, child: content) : content,
     );
   }
 }

@@ -21,7 +21,6 @@ class HandTrackerService {
   Offset _smoothedPos = const Offset(0.5, 0.5);
   double _emaAreaRatio = 0.0;
   DateTime _lastProcessed = DateTime.fromMillisecondsSinceEpoch(0);
-  DateTime _lastPinchAt = DateTime.fromMillisecondsSinceEpoch(0);
 
   /// Processes a camera frame at up to ~12 Hz to keep stereo UI rendering at 60 FPS.
   HandTrackingResult? processCameraImage(CameraImage image) {
@@ -139,6 +138,8 @@ class HandTrackerService {
     return _finalizeDetection(skinCount, totalSamples, sumX, sumY, now);
   }
 
+  bool _isPinching = false;
+
   HandTrackingResult _finalizeDetection(
     int skinCount,
     int totalSamples,
@@ -147,6 +148,7 @@ class HandTrackerService {
     DateTime now,
   ) {
     if (totalSamples == 0) {
+      _isPinching = false;
       return HandTrackingResult(
         detected: false,
         normalizedPosition: _smoothedPos,
@@ -156,8 +158,9 @@ class HandTrackerService {
     }
 
     final areaRatio = skinCount / totalSamples;
-    // Require a reasonable foreground hand presence (between 1.8% and 45% of frame)
-    if (areaRatio < 0.018 || areaRatio > 0.45) {
+    // Require a reasonable foreground hand presence (between 1.6% and 48% of frame)
+    if (areaRatio < 0.016 || areaRatio > 0.48) {
+      _isPinching = false;
       return HandTrackingResult(
         detected: false,
         normalizedPosition: _smoothedPos,
@@ -167,29 +170,32 @@ class HandTrackerService {
     }
 
     final rawPos = Offset(sumX / skinCount, sumY / skinCount);
-    // Exponential moving average for smooth VR cursor
-    const alpha = 0.35;
+    const alpha = 0.36;
     _smoothedPos = Offset(
       _smoothedPos.dx * (1 - alpha) + rawPos.dx * alpha,
       _smoothedPos.dy * (1 - alpha) + rawPos.dy * alpha,
     );
 
-    // Pinch gesture heuristic: rapid contraction of hand area while hand is steady
-    bool pinching = false;
-    if (_emaAreaRatio > 0.03 &&
-        areaRatio < _emaAreaRatio * 0.78 &&
-        now.difference(_lastPinchAt).inMilliseconds > 550) {
-      pinching = true;
-      _lastPinchAt = now;
+    // Sustained pinch-hold heuristic with hysteresis:
+    // engages when hand silhouette contracts < 82% of baseline, releases above 92%.
+    if (_emaAreaRatio > 0.025) {
+      if (!_isPinching && areaRatio < _emaAreaRatio * 0.82) {
+        _isPinching = true;
+      } else if (_isPinching && areaRatio > _emaAreaRatio * 0.92) {
+        _isPinching = false;
+      }
     }
-    _emaAreaRatio =
-        _emaAreaRatio == 0 ? areaRatio : (_emaAreaRatio * 0.8 + areaRatio * 0.2);
+    if (!_isPinching) {
+      _emaAreaRatio = _emaAreaRatio == 0
+          ? areaRatio
+          : (_emaAreaRatio * 0.85 + areaRatio * 0.15);
+    }
 
     return HandTrackingResult(
       detected: true,
       normalizedPosition: _smoothedPos,
-      pinching: pinching,
-      label: pinching ? 'Pinça detectada! (Clique)' : 'Mão rastreada',
+      pinching: _isPinching,
+      label: _isPinching ? 'Pinça ativa (arraste ou solte)' : 'Mão rastreada',
     );
   }
 }

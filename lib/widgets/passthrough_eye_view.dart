@@ -27,7 +27,7 @@ class PassthroughEyeView extends StatelessWidget {
         ? (isLeftEye ? -state.ipdOffset : state.ipdOffset)
         : 0.0;
     final headShiftX = state.headOffset.dx * 16.0;
-    final headShiftY = state.headOffset.dy * 12.0;
+    final headShiftY = (state.headOffset.dy * 12.0) + state.stageScrollY;
 
     return ClipRect(
       child: Stack(
